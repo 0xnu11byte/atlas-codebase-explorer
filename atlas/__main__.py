@@ -10,7 +10,11 @@ def main():
     parser.add_argument("-o", "--output", type=Path, default=Path("atlas.html"))
     parser.add_argument("--include-source", action="store_true",
                         help="Embed source code in report. Review before sharing.")
+    parser.add_argument("--serve", action="store_true", help="Launch the local repository picker")
     args = parser.parse_args()
+    if args.serve:
+        from .serve import run
+        return run()
     if not args.root.is_dir():
         parser.error("expected a project directory")
     data = scan.project(args.root.resolve(), include_source=args.include_source)

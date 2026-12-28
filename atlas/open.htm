@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas · Open repository</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#0b0e17;color:#eef0fc;font:15px system-ui; color-scheme:dark}
+main{display:grid;place-items:center;min-height:100dvh;padding:22px;background:radial-gradient(ellipse at top,#6742e326,transparent 65%),radial-gradient(#23283a 1px,transparent 1px) center/20px 20px}
+article{width:min(530px,100%);min-width:0;padding:clamp(20px,5vw,38px);border:1px solid #31364c;background:#131725;border-radius:22px;box-shadow:0 25px 80px #0006}
+strong{font-size:21px;display:flex;align-items:center;gap:8px}b{font-size:34px;color:#b09aff}
+h1{font-size:clamp(24px,5vw,31px);letter-spacing:-1px;margin:20px 0 5px}
+p,small{color:#a6b2cd;line-height:1.55}p{margin:0 0 24px}
+button,input{font:inherit;border-radius:9px;padding:12px;border:1px solid #3e445e;color:inherit;background:#20263a;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{filter:brightness(1.2)}
+button:disabled{opacity:.6;cursor:wait}
+#pick,#link,#go{width:100%}#pick{border:1px dashed #8272ca;background:#25203f;padding:24px;color:#d0c2ff;overflow-wrap:anywhere}
+#pick small{display:block;margin-top:6px;font-weight:400}
+#link{background:#0d101c;margin:8px 0 18px}
+#go{background:#7456e5;border-color:#9177ff;margin-top:20px;color:white}
+label{font-size:14px}input[type=checkbox]{accent-color:#9878fc;vertical-align:middle}
+hr{border:none;border-top:1px solid #32384d;margin:22px 0}
+output{display:block;margin-top:12px;color:#afcaff;overflow-wrap:anywhere}
+output:empty{display:none}
+header{height:52px;display:flex;align-items:center;padding:0 14px;gap:12px;background:#171d2e}
+header button{padding:7px 10px;font-size:13px}
+#download{margin-left:auto}
+iframe{width:100%;height:calc(100dvh - 52px);border:0;display:block}
+</style>
+<main id="home"><article>
+<strong><b>◈</b> Atlas</strong>
+<h1>Open a repository</h1>
+<p>Explore Python files and their dependencies.</p>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<button id="pick"><span id="choice">Choose a local folder</span>
+<small>Python files stay on this computer</small></button>
+<hr>
+<label for="link">Or paste a public GitHub repository link</label>
+<input type="url" id="link" placeholder="https://github.com/owner/repository" spellcheck="false">
+<label><input id="source" type="checkbox"> Include source code in the report</label>
+<button id="go">Explore repository →</button>
+<output id="status" aria-live="polite"></output>
+</article></main>
+<div id="result" hidden><header><button id="back">← Open another</button>
+<button id="download">Save HTML report</button></header>
+<iframe id="report" title="Dependency explorer"></iframe></div>
+<script>
+const $ = id => document.getElementById(id);
+let selection=[], name='', html='';
+const ignore = new Set(['build','dist','venv','__pycache__','node_modules']);
+function resetSelection(){
+  selection=[];
+  $('folder').value='';
+  $('choice').textContent='Choose a local folder';
+  $('status').textContent='';
+}
+$('pick').onclick=()=>$('folder').click();
+$('folder').onchange=()=>{
+  const files=Array.from($('folder').files);
+  if(!files.length) return;
+  name=files[0].webkitRelativePath.split('/')[0];
+  selection=files.filter(f=>f.name.endsWith('.py') &&
+    !f.webkitRelativePath.split('/').slice(1,-1).some(p=>p.startsWith('.')||ignore.has(p)));
+  $('link').value='';
+  $('choice').textContent=name+' · '+selection.length+' Python files';
+  $('status').textContent=selection.length?'':'No Python files found in this folder.';
+};
+$('link').oninput=resetSelection;
+$('link').onkeydown=e=>{if(e.key==='Enter') $('go').click()};
+function encode(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve([file.webkitRelativePath.slice(name.length+1),reader.result.split(',')[1]]);
+    reader.onerror=()=>reject(new Error('Cannot read '+file.name));
+    reader.readAsDataURL(file);
+  });
+}
+$('go').onclick=async()=>{
+  const url=$('link').value.trim(), status=$('status');
+  const controls=['go','pick','link','source'];
+  controls.forEach(id=>$(id).disabled=true);
+  try {
+    const payload={source:$('source').checked};
+    if(url){
+      payload.url=url;
+      status.textContent='Downloading the default branch from GitHub…';
+    } else {
+      if(!selection.length) throw new Error('Choose a Python folder or enter a repository URL.');
+      if(selection.length>1500 || selection.some(f=>f.size>1048576) ||
+          selection.reduce((n,f)=>n+f.size,0)>12*1048576)
+        throw new Error('Choose a smaller folder. Limits: 1,500 Python files, 1 MiB each and 12 MiB total.');
+      payload.name=name;
+      payload.files=[];
+      for(let i=0;i<selection.length;i+=32){
+        status.textContent='Reading '+selection.length+' Python files…';
+        payload.files.push(...await Promise.all(selection.slice(i,i+32).map(encode)));
+      }
+      status.textContent='Analyzing imports…';
+    }
+    const response=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const text=await response.text();
+    if(!response.ok) throw new Error(text);
+    html=text;
+    $('home').hidden=true;
+    $('result').hidden=false;
+    $('report').srcdoc=html;
+    status.textContent='';
+  } catch(e) {
+    status.textContent=e instanceof TypeError?'Cannot reach Atlas. Restart the launcher.':e.message;
+    status.style.color='#ffad9e';
+  } finally {
+    controls.forEach(id=>$(id).disabled=false);
+  }
+};
+$('back').onclick=()=>{
+  $('result').hidden=true;
+  $('report').srcdoc='';
+  html='';
+  $('home').hidden=false;
+  resetSelection();
+  $('link').value='';
+  $('source').checked=false;
+};
+$('download').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  a.download='atlas.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+</script>
+</html>
