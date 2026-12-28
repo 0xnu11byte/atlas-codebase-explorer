@@ -7,6 +7,7 @@ const nameOf = i => files[i].path.split('/').pop();
 const colors = ['#aa90ff', '#67c4fc', '#53dbc0', '#ffb676', '#ee91ca'];
 let selected = ids.find(i => files[i].deps.length) ?? 0;
 let zoom = 1;
+let fitAll = false;
 
 function add(parent, tag, text) {
   const el = document.createElement(tag);
@@ -71,8 +72,8 @@ function draw() {
     cols[col].push(i);
   }
   const height = Math.max(...cols.map(c => c.length)) * 116 + 40;
-  const width = 734;
-  const scale = Math.max(.55, Math.min($('view').clientWidth / width,
+  const width = 766;
+  const scale = Math.max(fitAll ? 0 : .55, Math.min($('view').clientWidth / width,
     $('view').clientHeight / height)) * zoom;
   map.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   map.setAttribute('width', width * scale);
@@ -95,8 +96,14 @@ function draw() {
     const start = right ? x+170 : x;
     const end = x === u || !right ? u+170 : u;
     const bend = right ? 46 : -46;
-    svg(map, 'path', {d:'M'+start+' '+y+' C'+(start+bend)+' '+y+' '+
-      (end+(x===u ? bend : -bend))+' '+v+' '+end+' '+v,
+    // Route long edges between rows so they do not cross a middle card.
+    const mid = height / 2 - (cols[1].length % 2 ? 58 : 0);
+    const route = Math.abs(x-u) > 260
+      ? 'M'+start+' '+y+' C'+(start+bend)+' '+y+' '+start+' '+mid+' '+(start+bend)+' '+mid+
+        ' H'+(end-bend)+' C'+end+' '+mid+' '+(end-bend)+' '+v+' '+end+' '+v
+      : 'M'+start+' '+y+' C'+(start+bend)+' '+y+' '+
+        (end+(x===u ? bend : -bend))+' '+v+' '+end+' '+v;
+    svg(map, 'path', {d:route,
       fill:'none',stroke:color,'stroke-width':active ? 2.5 : 1.6,
       'marker-end':'url(#a'+color.slice(1)+')'});
   }));
@@ -130,7 +137,7 @@ $('search').oninput = list;
 if (files.length) {
   $('plus').onclick = () => {zoom = Math.min(4, zoom * 1.25); draw()};
   $('minus').onclick = () => {zoom = Math.max(.2, zoom / 1.25); draw()};
-  $('fit').onclick = () => {zoom = 1; draw()};
+  $('fit').onclick = () => {fitAll = true; zoom = 1; draw()};
   window.onresize = draw;
   select(selected);
 } else {
