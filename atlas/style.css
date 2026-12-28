@@ -17,23 +17,36 @@ nav button,aside button {display:block;width:100%;overflow-wrap:anywhere;font:13
 button:hover {background:#212739}
 button.active {background:#2c2549;color:#c2b1ff}
 section {position:relative;min-width:0;border-inline:1px solid #292e40;background:radial-gradient(#24293a 1px,transparent 1px) center/19px 19px,#0a0d15}
-section h2,footer {position:absolute;left:20px;background:#0a0d15;padding:5px;border-radius:9px}
-section h2 {top:18px}
-footer {bottom:16px;right:20px;gap:4px;background:transparent;font-size:12px;pointer-events:none}
-footer button,footer span {pointer-events:auto;background:#171c2a;border:1px solid #30364a;padding:8px 12px}
-#view {position:absolute;inset:66px 0;overflow:auto}
-svg {display:block;margin:auto}
-g {cursor:pointer}
-g:hover rect {stroke:white}
-aside {padding:20px;border-left:0}
+section {display:grid;grid-template-rows:auto 1fr auto;min-height:0}
+.tools,footer {display:flex;align-items:center;gap:6px;padding:16px;flex-wrap:wrap}
+.tools h2,footer small {margin-right:auto;margin-left:0}
+.tools button,footer button,select,header button,dialog button {padding:8px 10px;background:#191f30;border:1px solid #343b52;color:#e1e6f7;border-radius:7px;font-size:12px;cursor:pointer}
+button:hover,select:hover {background:#323854}
+header button {background:#6746c9;border-color:#9b80ed}
+#repo {border-left:1px solid #394158;padding-left:18px;overflow:hidden;text-overflow:ellipsis}
+#map {display:block;width:100%;height:100%;min-height:0;cursor:grab;touch-action:none;user-select:none}
+#map:active {cursor:grabbing}
+#map g[data-i]:hover rect {stroke:white}
+#empty {position:absolute;top:48%;width:100%;text-align:center;color:#99a9c5;pointer-events:none}
+footer {font-size:12px}
+aside {padding:20px}
 p {font-size:13px;line-height:1.6;white-space:pre-wrap}
 aside h3:not(:first-child) {border-top:1px solid #292e40;padding-top:20px;margin:24px 0 10px}
 code {display:block;color:#73daca;padding:5px}
-@media(max-width:850px){
+summary {cursor:pointer;padding:8px;color:#b5bfd7}
+details {padding-left:8px}
+dialog {width:min(900px,95vw);background:#111623;border:1px solid #424866;border-radius:12px;color:#e9eeff;padding:24px}
+dialog::backdrop {background:#03050ac9}
+#close {float:right}
+pre {overflow:auto;max-height:65vh;line-height:1.75;tab-size:4}
+pre span {color:#7986a4;user-select:none}
+@media(max-width:950px){
  main {grid-template-columns:1fr;height:auto}
- nav {max-height:185px}
- section {height:60vh}
- header {gap:10px;padding:0 12px}
- #repo {overflow:hidden;text-overflow:ellipsis}
- small {font-size:11px}
+ nav {max-height:180px}
+ section {height:65vh}
+ header {gap:8px;padding:0 10px}
+ header small,footer span {display:none}
+ header button {margin-left:auto;white-space:nowrap}
+ .tools {padding:10px}
+ .tools h2 {font-size:14px}
 }

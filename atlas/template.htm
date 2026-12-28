@@ -4,17 +4,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas · Codebase explorer</title>
 <style>/*STYLE*/</style>
-<header><strong><b>◈</b> Atlas</strong><span>/</span><span id="repo"></span>
-<small id="stats"></small></header>
+<header><strong><b>◈</b> Atlas</strong><span id="repo"></span><small id="stats"></small>
+<button id="export">Export SVG ↓</button></header>
 <main>
-<nav><h3>Explorer</h3><input id="search" placeholder="Search files or symbols" aria-label="Search files or symbols"><div id="files"></div></nav>
+<nav><h3>Explorer</h3><input id="search" placeholder="Search files or symbols   /" aria-label="Search files or symbols"><div id="files"></div></nav>
 <section>
-<h2>Dependency graph</h2>
-<div id="view"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<footer><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button><span>Source ⟶ Import</span></footer>
+<div class="tools"><h2>Dependency graph</h2>
+<select id="filter" aria-label="Show files"><option value="all">All files</option><option value="near">Neighbors</option><option value="cycles">Cycles</option></select>
+<select id="layout" aria-label="Layout"><option value="layers">Layered</option><option value="circle">Circular</option></select>
+<button id="reset">Reset</button></div>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="Dependency map"></svg>
+<div id="empty" hidden></div>
+<footer><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit graph (F)">Fit</button><button id="plus" aria-label="Zoom in">+</button><small id="percent"></small><span>Drag nodes to move · Drag canvas to pan</span></footer>
 </section>
 <aside id="details"></aside>
 </main>
+<dialog id="reader"><button id="close">Close ×</button><h2 id="filename"></h2><pre id="source"></pre></dialog>
 <script>const project = /*DATA*/;
 /*SCRIPT*/</script>
 </html>
