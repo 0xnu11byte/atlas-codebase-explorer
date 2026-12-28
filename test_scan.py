@@ -29,3 +29,8 @@ class ScanTests(unittest.TestCase):
         data = project(Path(__file__).parent / "examples/bookstore")
         self.assertEqual(len(data["files"]), 8)
         self.assertEqual(sum(len(f["deps"]) for f in data["files"]), 10)
+
+    def test_source_is_opt_in(self):
+        root = Path(__file__).parent / "examples/bookstore"
+        self.assertNotIn("source", project(root)["files"][0])
+        self.assertIn("def browse", project(root, include_source=True)["files"][0]["source"])

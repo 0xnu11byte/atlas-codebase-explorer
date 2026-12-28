@@ -41,7 +41,7 @@ def imports(tree, package):
                 yield base + "." + alias.name, base
 
 
-def project(root):
+def project(root, *, include_source=False):
     files, pending, errors = [], [], []
     for path in sources(root):
         relative = path.relative_to(root)
@@ -61,6 +61,8 @@ def project(root):
                           lines=len(source.splitlines()), doc=ast.get_docstring(tree) or "",
                           symbols=[n.name for n in tree.body if isinstance(
                               n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))]))
+        if include_source:
+            files[-1]["source"] = source
     modules = {f["module"]: i for i, f in enumerate(files) if f["module"]}
     for i, refs in enumerate(pending):
         targets = {modules.get(full, modules.get(base)) for full, base in refs}
