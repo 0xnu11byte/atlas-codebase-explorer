@@ -1,6 +1,7 @@
 """Index Python modules without executing any project code."""
 import ast
 import os
+import io
 import tokenize
 from pathlib import Path
 
@@ -42,19 +43,25 @@ def imports(tree, package):
 
 
 def project(root, *, include_source=False):
+    entries = ((p.relative_to(root), p.read_bytes) for p in sources(root))
+    return analyze(root.name, entries, include_source=include_source)
+
+
+def analyze(project_name, entries, *, include_source=False):
+    """Accept relative paths and byte readers from disk or in-memory imports."""
     files, pending, errors = [], [], []
-    for path in sources(root):
-        relative = path.relative_to(root)
+    for relative, read in entries:
         try:
-            with tokenize.open(path) as stream:
-                source = stream.read()
+            raw = read()
+            encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
+            source = raw.decode(encoding)
             tree = ast.parse(source)
         except (OSError, SyntaxError, ValueError, LookupError, RecursionError) as exc:
             errors.append(f"{relative} — {type(exc).__name__}")
             continue
         name = module_name(relative)
         package = name.split(".") if name else []
-        if path.name != "__init__.py":
+        if relative.name != "__init__.py":
             package = package[:-1]
         pending.append(list(imports(tree, package)))
         files.append(dict(path=relative.as_posix(), module=name,
@@ -67,4 +74,4 @@ def project(root, *, include_source=False):
     for i, refs in enumerate(pending):
         targets = {modules.get(full, modules.get(base)) for full, base in refs}
         files[i]["deps"] = sorted(targets - {None, i})
-    return dict(name=root.name, files=files, errors=errors)
+    return dict(name=project_name, files=files, errors=errors)
