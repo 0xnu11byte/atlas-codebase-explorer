@@ -19,3 +19,13 @@ class ScanTests(unittest.TestCase):
             a, b = result["files"]
             self.assertEqual(a["deps"], [1])
             self.assertEqual(b["symbols"], ["B"])
+
+    def test_report_escapes_embedded_markup(self):
+        from atlas.render import page
+        html = page(dict(name="</script><script>", files=[], errors=[]))
+        self.assertEqual(html.count("</script>"), 1)
+
+    def test_example(self):
+        data = project(Path(__file__).parent / "examples/bookstore")
+        self.assertEqual(len(data["files"]), 8)
+        self.assertEqual(sum(len(f["deps"]) for f in data["files"]), 10)
