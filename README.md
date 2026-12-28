@@ -8,7 +8,26 @@ Requires Python 3.10+ to generate a report and a modern browser to view it.
 The bookstore example has eight files and ten local imports. Follow the purple arrows from
 `api.py` to `catalog.py` and `orders.py`.
 
-## Quick start
+## Open a folder or GitHub repository
+
+On Windows with Python 3.10+ installed, double-click **Start-Atlas.cmd** in the project
+root. On any platform, run `python -m atlas --serve`. Keep the terminal open.
+If the browser does not launch, open the printed 127.0.0.1 URL. Press Ctrl+C to stop.
+
+- **Choose a local folder** in Chrome or Edge. The browser may ask to upload
+  the folder. The picker sends only eligible Python files to Atlas on your computer.
+- **Paste a public GitHub repository URL**, for example `https://github.com/pallets/flask`.
+  Atlas requests the default branch ZIP from GitHub. For a private repo, clone it
+  locally first and choose the folder. Branch links and credentials are unsupported.
+- Choose **Explore repository**. **Save HTML report** keeps a standalone copy.
+  Source is optional. Reports still contain module docstrings and paths by default.
+- Use **Open another** to switch projects. Analysis runs locally. Only open trusted
+  projects. The scanner skips common build folders but does not interpret .gitignore.
+
+Launcher limits are 1,500 Python files, 1 MiB per file, 12 MiB combined Python
+source and a 32 MiB GitHub archive. Use a smaller local subfolder if needed.
+
+## Command-line quick start
 
 From the repository root, no packages or server needed:
 
