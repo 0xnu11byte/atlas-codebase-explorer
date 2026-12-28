@@ -1,5 +1,11 @@
-from html import escape
+import json
+from pathlib import Path
 
 
 def page(data):
-    return "<!doctype html><title>Atlas</title><h1>" + escape(data["name"]) + "</h1>"
+    def asset(name):
+        return Path(__file__).with_name(name).read_text(encoding="utf-8")
+
+    return (asset("template.htm").replace("/*STYLE*/", asset("style.css"))
+            .replace("/*SCRIPT*/", asset("app.js"))
+            .replace("/*DATA*/", json.dumps(data).replace("<", r"\u003c")))
