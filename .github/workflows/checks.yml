@@ -1,0 +1,26 @@
+name: Atlas checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m unittest
+      - run: node graph.test.cjs
+      - run: python -m atlas examples/bookstore --include-source -o demo.html
+      - run: node ui.test.cjs demo.html
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/screenshots.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-screenshots
+          path: docs/images/*.png
